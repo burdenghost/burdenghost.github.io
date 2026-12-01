@@ -159,3 +159,13 @@ body>header>nav>.lang-switch{padding:.45rem .65rem;border:1px solid #444;backgro
 .release-note{color:#aaa;font-size:.9rem}
 @media(max-width:700px){.release-layout{grid-template-columns:1fr}}
 
+
+
+/* Album landing-page conversion CTAs: clear listening and physical-purchase paths. */
+.release-actions{align-items:stretch;gap:.85rem;margin-top:1.8rem}
+.release-actions .btn{min-height:3.35rem;margin:0;padding:.95rem 1.35rem;font-size:.8rem;letter-spacing:.075em}
+.release-actions .btn.primary{background:#f2f2f2;border-color:#f2f2f2;color:#080808}
+.release-actions .btn:not(.primary){background:#151515;border-color:#777;color:#fff}
+.release-actions .btn:hover{transform:translateY(-1px)}
+.release-actions .btn:focus-visible{outline:2px solid #fff;outline-offset:4px}
+@media(max-width:700px){.release-actions{flex-direction:column;align-items:stretch}.release-actions .btn{width:100%;min-height:3.25rem}}
