@@ -1,0 +1,77 @@
+name: Site security baseline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "23 7 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-security-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  baseline:
+    name: Validate website security baseline
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Validate site configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          test -f CNAME
+          test "$(tr -d '\r\n' < CNAME)" = "burdenghost.com"
+          test -f SECURITY.md
+          test -f index.html
+          test -f robots.txt
+          test -f sitemap.xml
+
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          import sys
+
+          html = Path("index.html").read_text(encoding="utf-8")
+          checks = {
+              "Content-Security-Policy meta policy": r'<meta[^>]+http-equiv=["\']Content-Security-Policy["\']',
+              "upgrade-insecure-requests directive": r"upgrade-insecure-requests",
+              "strict referrer policy": r'<meta[^>]+name=["\']referrer["\'][^>]+content=["\']strict-origin-when-cross-origin["\']',
+          }
+
+          failed = []
+          for label, pattern in checks.items():
+              if not re.search(pattern, html, re.IGNORECASE):
+                  failed.append(label)
+
+          resource_pattern = re.compile(
+              r'\b(?:src|href|action)\s*=\s*["\']http://',
+              re.IGNORECASE
+          )
+          for path in Path(".").rglob("*.html"):
+              if any(part in {".git", ".github"} for part in path.parts):
+                  continue
+              content = path.read_text(encoding="utf-8", errors="replace")
+              if resource_pattern.search(content):
+                  failed.append(f"insecure HTTP resource reference in {path}")
+
+          if failed:
+              print("Security baseline failed:")
+              for item in failed:
+                  print(f"- {item}")
+              sys.exit(1)
+
+          print("Security baseline passed.")
+          PY
+
+      - name: Check patch whitespace
+        run: git diff --check
